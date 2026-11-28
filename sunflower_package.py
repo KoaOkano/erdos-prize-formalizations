@@ -28,7 +28,9 @@ def configure(upstream, project):
     git(upstream, "diff", "--exit-code", "HEAD", "--", "lean")
     lean = upstream / "lean"
     manifest = json.loads((lean / "lake-manifest.json").read_text("utf8"))
-    by_name = {entry["name"]: entry for entry in manifest["packages"]}
+    # Lake serializes names containing hyphens with Lean identifier quotes.
+    by_name = {entry["name"].removeprefix("«").removesuffix("»"): entry
+               for entry in manifest["packages"]}
     project.mkdir(exist_ok=False)
     shutil.copyfile(lean / "lean-toolchain", project / "lean-toolchain")
     auxiliary = project / "sources"
