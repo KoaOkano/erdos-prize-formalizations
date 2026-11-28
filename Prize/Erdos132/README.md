@@ -30,6 +30,8 @@ The finite enumeration orders the vertices after the first two by the pair of co
 
 For seven points these counts force at least two rare distances. For eight points a counterexample must have one distance of multiplicity one and three of multiplicity nine. Deleting either endpoint of the unique pair gives a seven-point three-distance set with all counts at most nine. Each of the six shared vertices then sees the two deleted endpoints at the same distance. The six vertices would lie on one perpendicular bisector, where they determine at least five lengths. Lean checks both geometric implications under the finite hypothesis `VerifiedSeeds`. The accompanying Python program completes the enumeration. [Lean reduction and axiom audit](SevenConditional.lean) · [Eight-point argument](EightPoints.lean)
 
+The Lean enumeration splits the first five edge colours into 243 prefixes. For each prefix, `decide_cbv` produces proof terms checked by the kernel. Nine groups cover every choice of the first two colours. GitHub builds the groups independently and passes their compiled theorems to the final axiom audit. [Certificate generation](check_seeds.py) · [Coverage of the nine groups](SevenCertificates.lean) · [The three geometric conclusions](CheckedSets.lean)
+
 Koa Okano (@KoaOkano) contributed these Lean proofs with OpenAI Codex. Independent work by Tomasz Tarłowski also formalizes the five- and six-point cases. A research note gives small-order proofs using the classical classification. The unrestricted Erdős–Pach problem remains open. [Tarłowski’s formalization](https://github.com/tomasztarlowski/erdos-132-rare-distances) · [Small-order arguments, sections 4–5](https://erdosproblems.ai/wiki/research/erdos_132/independent/large_distance_graph_and_convex_extension)
 
 ## Verification
@@ -42,7 +44,7 @@ lake env lean /absolute/path/to/Prize/Erdos132/LineCovers.lean
 
 Lean 4.33.1 verifies the three main theorems and checks their axiom reports in the same file. The allowed axioms are `propext`, `Classical.choice`, and `Quot.sound`.
 
-For the five-point and six-point proofs, also clone LeftToSolve’s `open-math-agents` repository. From this proof repository run the command below. It reads the registered statement and counting inequality at their pinned revision. Lean checks the final theorems and the three geometric lemmas against the same axiom list.
+For the small-set proofs, also clone LeftToSolve’s `open-math-agents` repository. From this proof repository run the commands below. The shell script reads the registered statement and counting inequality at their pinned revision and builds the nine prefix groups sequentially. The Python command independently enumerates the allowed colourings.
 
 ```sh
 bash Prize/Erdos132/check-small-sets.sh /path/to/formal-conjectures /path/to/open-math-agents .

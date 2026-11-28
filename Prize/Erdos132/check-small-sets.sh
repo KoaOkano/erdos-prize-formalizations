@@ -2,13 +2,15 @@
 set -euo pipefail
 
 # Run in the pinned registry's Lake environment so its Mathlib paths resolve.
-if [[ $# -ne 3 ]]; then
-  echo "Usage: bash check-small-sets.sh REGISTRY LEFTTOSOLVE PROOF_REPOSITORY" >&2
+if [[ $# -lt 3 || $# -gt 4 ]]; then
+  echo "Usage: bash check-small-sets.sh REGISTRY LEFTTOSOLVE PROOF_REPOSITORY [COMPILED_SEED_GROUPS]" >&2
   exit 2
 fi
 registry=$(cd "$1" && pwd)
 upstream=$(cd "$2" && pwd)
 proofs=$(cd "$3" && pwd)
+prechecked=""
+if [[ $# -eq 4 ]]; then prechecked=$(cd "$4" && pwd); fi
 test "$(git -C "$registry" rev-parse HEAD)" = 9097e2f90e66d2f6244209cb1c07f7120d17ec53
 pin=32ec902e57c3970283d0d9d9dd3124370c38d666
 scratch=$(mktemp -d)
@@ -33,4 +35,11 @@ lake env bash -eu -o pipefail -c '
     echo "Checking Prize.Erdos132.$module"
     lean -j 1 -R "$4" -o "$1/Prize/Erdos132/$module.olean" "$4/Prize/Erdos132/$module.lean"
   done
-' bash "$scratch" "$statement" "$reduction" "$proofs"
+  seed_args=()
+  if [[ -n "$5" ]]; then seed_args+=(--prechecked "$5"); fi
+  python3 "$4/Prize/Erdos132/check_seeds.py" "$1" "${seed_args[@]}"
+  for module in SevenCertificates CheckedSets; do
+    echo "Checking Prize.Erdos132.$module"
+    lean -j 1 -R "$4" -o "$1/Prize/Erdos132/$module.olean" "$4/Prize/Erdos132/$module.lean"
+  done
+' bash "$scratch" "$statement" "$reduction" "$proofs" "$prechecked"
