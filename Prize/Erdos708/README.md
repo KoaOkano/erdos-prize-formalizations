@@ -31,7 +31,13 @@ Set $m=\lfloor\sqrt n\rfloor+1$. Choose $2m$ primes in $[H,5H/4]$ and split them
 
 Let $D$ be the product of the $2m$ primes. Every input is less than $2H^2$, so a block of $\max A$ positive integers fits strictly between $D^2-H^2$ and $D^2+H^2$. Away from $D^2$, a block member can supply at most one factor from the chosen primes, counting multiplicity. Otherwise the product of two chosen primes divides its nonzero difference from $D^2$, whose absolute value is less than $H^2$. The centre supplies two copies of each prime. Covering the $2n$ factors in the input product therefore requires at least $2n-4m$ positions. [Prime-factor count](PrimeWeight.lean)
 
-Koa Okano (@KoaOkano) contributed the Lean proofs with OpenAI Codex. Erdős and Surányi posed the interval-product problem. John Tripodo discusses the at-most and exact cardinality conventions in his work on the small cases. The universally quantified bound here uses the at-most convention. [Erdős and Surányi, 1959](https://users.renyi.hu/~p_erdos/1959-07.pdf) · [Tripodo, §1](https://hexagonmath.org/pdf/2611.00694v1) · [Registry statement issue](https://github.com/lefttosolve2/open-math-agents/issues/6641)
+## What happens with an exact common size
+
+For **every** $n\ge6$ there is no integer $k$ for which all inputs and intervals have a cover of exactly $k$ elements. The inputs $\{2,\ldots,n+1\}$ force $k\le n+1$. From $n=26$ on the semiprime lower examples force $k\ge n+2$. For $6\le n\le25$, a single interval of 1,591 integers suffices. Start with the six products of one of $29,31,37$ and one of $41,43$. Each additional multiple of 41 raises the certified lower bound by one. The proof checks all 1,591 positions in Lean. The six-input obstruction follows Haoyu Chen’s complete bipartite construction. [Finite certificate](SmallObstruction.lean) · [All sizes from six](ExactSize.lean) · [Chen’s construction](https://github.com/chy4pro/erdos-708-explicit-upper-bounds)
+
+For the exact-cardinality predicate in the pinned LeftToSolve statement, the set of admissible sizes is therefore empty for $n\ge6$ and its natural infimum is zero. As a consequence its displayed eventual upper bound holds with the filter qualified. The comparison builds the original definitions directly from their Git object. The at-most problem above has an actual cover for every instance and its unrestricted asymptotic upper bound remains open. [Registry comparison](RegistryExact.lean) · [Existing statement correction](https://github.com/lefttosolve2/open-math-agents/issues/6641)
+
+Koa Okano (@KoaOkano) contributed the Lean proofs with OpenAI Codex. Erdős and Surányi posed the interval-product problem. John Tripodo discusses both cardinality conventions and their relation to the small cases. [Erdős and Surányi, 1959](https://www.renyi.hu/~p_erdos/1959-07.pdf) · [Tripodo, §1](https://hexagonmath.org/pdf/2611.00694v1)
 
 ## Verification
 
@@ -40,5 +46,7 @@ In the pinned [Formal Conjectures checkout](https://github.com/google-deepmind/f
 ```sh
 lake env bash /path/to/erdos-prize-formalizations/Prize/Erdos708/check.sh
 ```
+
+Pass the path to a [LeftToSolve checkout at 2984144](https://github.com/lefttosolve2/open-math-agents/tree/2984144b7dce245fb9dea961d428de4809d60a39) as the argument to `check.sh` to include the exact-cardinality registry comparison.
 
 Lean 4.33.1 checks the matching, the signed intervals, the reduction to gcd one, the lower examples, and the asymptotic limit. The guarded axiom reports allow only `propext`, `Classical.choice`, and `Quot.sound`.

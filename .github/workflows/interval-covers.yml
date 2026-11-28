@@ -32,6 +32,14 @@ jobs:
           test: false
           use-github-cache: false
           use-mathlib-cache: true
-      - name: Check the matching, the signed intervals, and the axiom reports
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: 2984144b7dce245fb9dea961d428de4809d60a39
+          path: lefttosolve
+          sparse-checkout: statements/erdos-708.lean
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check the product covers, the lower bounds, and the registered definition
         working-directory: registry
-        run: lake env bash ../Prize/Erdos708/check.sh
+        run: lake env bash ../Prize/Erdos708/check.sh ../lefttosolve
