@@ -31,6 +31,10 @@ For a prime $p$, let $D_p$ be its exponent in the entire input product. Fix a po
 
 To split an input $a\ge t$, take its least divisor $d\ge t$. A composite $d$ factors into two smaller divisors of $a$, each below $t$, so $d\le t^2$. Its complementary divisor is at most $M/t$. Each part first takes an unused interval multiple. If every multiple is occupied, those positions already meet the entire demand of any prime whose exponent the smaller replacement omits. The replacement has enough interval multiples to choose a fresh position. The same argument gives a cover of at most $n$ positions whenever each input’s full prime powers for the primes dividing another input have product at most $M/n$. This includes pairwise coprime inputs with arbitrarily many prime factors. [Selection proof and one-per-input bound](FactorDemand.lean)
 
+## Large maxima
+
+The same factor selection proves Haoyu Chen’s large-maximum result. For **every** input set with $M\ge (2n)^3$, at most $2n$ interval members suffice. Take $t=2n$. Each of the two parts per input is either small enough to have $2n$ available multiples, or is a prime $p>M/(2n)$ with $p^2>M$. In the latter case the number of inputs containing $p$ is at most $\lfloor M/p\rfloor$, which every interval can supply. [Chen’s paper and proof repository](https://github.com/chy4pro/erdos-708-explicit-upper-bounds/tree/dc150fd723184cc4e6f367aac6e7a8c9c7890f34) · [Signed interval proof](HighDemand.lean)
+
 ## Why the coefficient two is sharp
 
 Set $m=\lfloor\sqrt n\rfloor+1$. Choose $2m$ primes in $[H,5H/4]$ and split them into two groups of $m$. Their cross-products give $m^2$ distinct squarefree semiprimes. Choose any $n$ of these for $A$. Chebyshev’s bound for the prime-counting function gives enough primes in some such interval for every $m$. [Prime intervals](ClosePrimes.lean) · [Construction of the examples](Sharpness.lean)

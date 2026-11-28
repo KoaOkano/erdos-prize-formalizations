@@ -82,12 +82,12 @@ private theorem largePrimeDemand (A : Finset ℕ) {p M : ℕ} (prime : p.Prime) 
   rw [Nat.factorization_prod_apply (fun a ha => (pos a ha).ne')]
   exact (Finset.sum_le_sum each).trans (by simpa using count)
 
-/-- Hu's uniform 2n bound for sets whose high-demand parts are at most M/(2n). -/
-theorem highDemandCover (A : Finset ℕ) (ne : A.Nonempty) (pos : ∀ a ∈ A, 0 < a)
-    (t : ℕ) (ht : 0 < t) (cube : t^3 ≤ A.max' ne)
-    (small : ∀ a ∈ A, 2*A.card*highDemandPart A t a ≤ A.max' ne) (start : ℤ) :
-    ∃ B ⊆ Icc start (start + (A.max' ne : ℤ) - 1), B.card ≤ 2*A.card ∧
-      ((∏ a ∈ A, a : ℕ) : ℤ) ∣ ∏ b ∈ B, b := by
+/-- Factor each input into two indexed parts, each small or prime. -/
+private theorem splitProduct (A : Finset ℕ) (ne : A.Nonempty) (pos : ∀ a ∈ A, 0 < a)
+    (t : ℕ) (ht : 0 < t) (cube : t^3 ≤ A.max' ne) :
+    ∃ part : A × Bool → ℕ,
+      (∏ i ∈ A.attach ×ˢ (Finset.univ : Finset Bool), part i) = (∏ a ∈ A, a) ∧
+      ∀ i, 0 < part i ∧ part i ∣ (i.1 : ℕ) ∧ (part i ≤ A.max' ne / t ∨ (part i).Prime) := by
   classical
   let M := A.max' ne
   have bound (a : ℕ) (ha : a ∈ A) : a ≤ M := A.le_max' a ha
@@ -95,8 +95,6 @@ theorem highDemandCover (A : Finset ℕ) (ne : A.Nonempty) (pos : ∀ a ∈ A, 0
     fun a : A => splitAt ht cube (pos a a.property) (bound a a.property)
   let S := A.attach ×ˢ (Finset.univ : Finset Bool)
   let part (i : A × Bool) := if i.2 then b i.1 else c i.1
-  let core (i : A × Bool) := highDemandPart A t i.1
-  have size : S.card = 2*A.card := by simp [S, Nat.mul_comm]
   have total : (∏ i ∈ S, part i) = ∏ a ∈ A, a := by
     change (∏ i ∈ A.attach ×ˢ (Finset.univ : Finset Bool), part i) = _
     rw [Finset.prod_product]
@@ -107,6 +105,22 @@ theorem highDemandCover (A : Finset ℕ) (ne : A.Nonempty) (pos : ∀ a ∈ A, 0
     cases flag
     · exact ⟨cp a, product a ▸ dvd_mul_left (c a) (b a), Or.inl (cs a)⟩
     · exact ⟨bp a, product a ▸ dvd_mul_right (b a) (c a), possibility a⟩
+  exact ⟨part, total, good⟩
+
+/-- Hu's uniform 2n bound for sets whose high-demand parts are at most M/(2n). -/
+theorem highDemandCover (A : Finset ℕ) (ne : A.Nonempty) (pos : ∀ a ∈ A, 0 < a)
+    (t : ℕ) (ht : 0 < t) (cube : t^3 ≤ A.max' ne)
+    (small : ∀ a ∈ A, 2*A.card*highDemandPart A t a ≤ A.max' ne) (start : ℤ) :
+    ∃ B ⊆ Icc start (start + (A.max' ne : ℤ) - 1), B.card ≤ 2*A.card ∧
+      ((∏ a ∈ A, a : ℕ) : ℤ) ∣ ∏ b ∈ B, b := by
+  classical
+  let M := A.max' ne
+  have bound (a : ℕ) (ha : a ∈ A) : a ≤ M := A.le_max' a ha
+  obtain ⟨part, total, good⟩ := splitProduct A ne pos t ht cube
+  let S := A.attach ×ˢ (Finset.univ : Finset Bool)
+  let core (i : A × Bool) := highDemandPart A t i.1
+  have size : S.card = 2*A.card := by simp [S, Nat.mul_comm]
+  change (∏ i ∈ S, part i) = _ at total
   have sNonempty : S.Nonempty := Finset.card_pos.mp (by rw [size]; have := ne.card_pos; omega)
   obtain ⟨B, inside, card, paid⟩ := intervalFactorDemand S sNonempty part core M start
     (fun i _ => (good i).1) (fun i _ => highPartPos A t i.1)
@@ -149,8 +163,55 @@ theorem highDemandCover (A : Finset ℕ) (ne : A.Nonempty) (pos : ∀ a ∈ A, 0
         exact demand.trans (Nat.le_mul_of_pos_right _ nonzero))
   exact ⟨B, inside, size ▸ card, total ▸ paid⟩
 
+/-- Chen's large-maximum bound. For M ≥ 8n³ the 2n conclusion holds for all inputs. -/
+theorem cubicMaximumCover (A : Finset ℕ) (ne : A.Nonempty) (pos : ∀ a ∈ A, 0 < a)
+    (large : (2*A.card)^3 ≤ A.max' ne) (start : ℤ) :
+    ∃ B ⊆ Icc start (start + (A.max' ne : ℤ) - 1), B.card ≤ 2*A.card ∧
+      ((∏ a ∈ A, a : ℕ) : ℤ) ∣ ∏ b ∈ B, b := by
+  classical
+  let M := A.max' ne
+  let t := 2*A.card
+  have ht : 0 < t := Nat.mul_pos (by decide) ne.card_pos
+  obtain ⟨part, total, good⟩ := splitProduct A ne pos t ht large
+  let S := A.attach ×ˢ (Finset.univ : Finset Bool)
+  let core (i : A × Bool) := if part i ≤ M/t then part i else 1
+  have size : S.card = t := by simp [S, t, Nat.mul_comm]
+  have sNonempty : S.Nonempty := Finset.card_pos.mp (size ▸ ht)
+  have stair : t*t ≤ M/t := (Nat.le_div_iff_mul_le ht).mpr (by simpa [M,t,pow_succ] using large)
+  have low := (Nat.le_mul_of_pos_right t ht).trans stair
+  have room : t ≤ M := low.trans (Nat.div_le_self M t)
+  change (∏ i ∈ S, part i) = _ at total
+  obtain ⟨B, inside, card, paid⟩ := intervalFactorDemand S sNonempty part core M start
+    (fun i _ => (good i).1) (fun i _ => by dsimp [core]; split <;> first | exact (good i).1 | decide)
+    (fun i _ => by
+      rw [size]
+      dsimp [core]
+      split_ifs with short
+      · simpa [Nat.mul_comm] using (Nat.le_div_iff_mul_le ht).mp short
+      · simpa using room)
+    (by
+      intro i _ p deficit
+      by_cases short : part i ≤ M/t
+      · simp [core, short] at deficit
+      · have prime := (good i).2.2.resolve_left short
+        have same : p = part i := by
+          by_contra diff
+          simp [prime.factorization, Ne.symm diff] at deficit
+        subst p
+        have big : M < part i * t := (Nat.div_lt_iff_lt_mul ht).mp (by omega)
+        have sq : M < (part i)^2 := by
+          rw [pow_two]
+          exact big.trans_le (Nat.mul_le_mul_left _ (by omega))
+        have demand := largePrimeDemand A prime sq pos (fun a ha => A.le_max' a ha)
+        simpa [total, prime.factorization_self] using demand)
+  exact ⟨B, inside, card.trans size.le, total ▸ paid⟩
+
 end PrizeFormalizations.Erdos708
 
 /-- info: 'PrizeFormalizations.Erdos708.highDemandCover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms PrizeFormalizations.Erdos708.highDemandCover
+
+/-- info: 'PrizeFormalizations.Erdos708.cubicMaximumCover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms PrizeFormalizations.Erdos708.cubicMaximumCover
