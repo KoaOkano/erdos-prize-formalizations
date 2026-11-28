@@ -41,7 +41,7 @@ def check_modules(lean, env, modules, declarations):
             subprocess.run([lean, '-R', ROOT, '-o', target, (ROOT / path).with_suffix('.lean')],
                            cwd=ROOT, env=env, check=True)
         audit = build / 'CheckPrizeAxioms.lean'
-        audit.write_text('import ' + modules[-1] + '\n' + ''.join(
+        audit.write_text('import ' + modules[-1] + '\n\n/-! Audit the compiled declarations. -/\n' + ''.join(
             '#print axioms ' + name + '\n' for name in declarations), encoding='utf8')
         result = subprocess.run([lean, audit], cwd=ROOT, env=env, capture_output=True,
                                 encoding='utf8', errors='replace')
@@ -75,12 +75,12 @@ def main():
     subprocess.run([args.lake, 'build', *('+' + target + ':olean' for target in targets)],
                    cwd=project, check=True)
     # Lake may give relative search paths. Resolve them in its own project directory.
-    probe = ("import json,os,shutil; print(json.dumps([shutil.which('lean'),os.getenv('PATH'),"
+    probe = ("import json,os; print(json.dumps([os.getenv('PATH'),"
              "[os.path.abspath(p) for p in os.getenv('LEAN_PATH','').split(os.pathsep) if p]]))")
-    lean, path, imports = json.loads(subprocess.check_output(
+    path, imports = json.loads(subprocess.check_output(
         [args.lake, 'env', sys.executable, '-c', probe], cwd=project, text=True))
-    if not lean:
-        raise SystemExit('Lake did not expose a Lean executable')
+    prefix = subprocess.check_output([args.lake, 'env', 'lean', '--print-prefix'], cwd=project, text=True).strip()
+    lean = Path(prefix) / 'bin' / ('lean.exe' if os.name == 'nt' else 'lean')
     env = dict(os.environ, PATH=path, LEAN_PATH=os.pathsep.join(imports))
     check_modules(lean, env, modules, declarations)
 

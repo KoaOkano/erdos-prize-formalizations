@@ -1,0 +1,50 @@
+name: Check Lean proofs
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Registered statements and translations
+            test: registry
+            repository: google-deepmind/formal-conjectures
+            revision: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+            package: upstream
+          - label: Erdős 114 from Zhang's full proof
+            test: '114'
+            repository: zhangteng2000/ehp-lemniscate-verification-20261108
+            revision: f40d41fa0a73b47d19f36574ed06c0fab387b5f1
+            package: upstream/lean
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.revision }}
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: ${{ matrix.package }}
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - name: Build and audit
+        env:
+          PROBLEM: ${{ matrix.test }}
+        run: python3 verify.py "$PROBLEM" upstream
