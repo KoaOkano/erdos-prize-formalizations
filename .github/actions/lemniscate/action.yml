@@ -1,0 +1,30 @@
+name: Prepare the published lemniscate proof
+description: Check out Zhang's pinned sources and install their Lean toolchain and Mathlib.
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        repository: zhangteng2000/ehp-lemniscate-verification-20261108
+        ref: f40d41fa0a73b47d19f36574ed06c0fab387b5f1
+        path: upstream
+        persist-credentials: false
+    - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+      with:
+        lake-package-directory: upstream/lean
+        auto-config: false
+        build: false
+        test: false
+        use-github-cache: false
+        use-mathlib-cache: true
+    - name: Make swap available to certificate checks
+      shell: bash
+      run: |
+        swap_kib=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
+        if [ "$swap_kib" -lt 8388608 ]; then
+          swapfile=$(sudo mktemp /mnt/lemniscate-swap.XXXXXX)
+          sudo chmod 600 "$swapfile"
+          sudo fallocate -l "$((8388608 - swap_kib))K" "$swapfile"
+          sudo mkswap "$swapfile"
+          sudo swapon "$swapfile"
+        fi

@@ -2,50 +2,95 @@ name: Check Lean proofs
 
 on:
   pull_request:
-    branches: [main]
+    paths:
+      - Prize/Erdos20/Statement.lean
+      - Prize/Erdos20/Threshold.lean
+      - Prize/Erdos114/**
+      - RegistryCheck.lean
+      - verify.py
+      - lemniscate_shards.py
+      - .github/actions/lemniscate/action.yml
+      - .github/workflows/proofs.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  check:
-    name: ${{ matrix.label }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: Registered statements and translations
-            test: registry
-            repository: google-deepmind/formal-conjectures
-            revision: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
-            package: upstream
-          - label: Erdős 114 from Zhang's full proof
-            test: '114'
-            repository: zhangteng2000/ehp-lemniscate-verification-20261108
-            revision: f40d41fa0a73b47d19f36574ed06c0fab387b5f1
-            package: upstream/lean
+  registry:
+    name: Registered statements and translations
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          repository: ${{ matrix.repository }}
-          ref: ${{ matrix.revision }}
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
           path: upstream
           persist-credentials: false
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
-          lake-package-directory: ${{ matrix.package }}
+          lake-package-directory: upstream
           auto-config: false
           build: false
           test: false
           use-github-cache: false
           use-mathlib-cache: true
-      - name: Build and audit
-        env:
-          PROBLEM: ${{ matrix.test }}
-        run: python3 verify.py "$PROBLEM" upstream
+      - run: python3 verify.py registry upstream
+
+  certificates:
+    name: Lemniscate certificates ${{ matrix.shard }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      LEAN_NUM_THREADS: '2'
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/lemniscate
+      - name: Compile assigned native modules
+        run: python3 lemniscate_shards.py upstream --shard "$SHARD"
+      - name: Package Lake outputs, traces, and hashes
+        run: tar --zstd -cf "$RUNNER_TEMP/lemniscate-$SHARD.tar.zst" -C upstream/lean .lake/build
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: lemniscate-${{ matrix.shard }}
+          path: ${{ runner.temp }}/lemniscate-${{ matrix.shard }}.tar.zst
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+          overwrite: true
+
+  complete:
+    name: Erdős 114 from Zhang's full proof
+    needs: certificates
+    runs-on: ubuntu-26.04
+    timeout-minutes: 330
+    env:
+      LEAN_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/lemniscate
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          pattern: lemniscate-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/certificates
+      - name: Restore the six builds into the pinned source checkout
+        run: |
+          for shard in 0 1 2 3 4 5; do
+            tar --zstd -xf "$RUNNER_TEMP/certificates/lemniscate-$shard.tar.zst" -C upstream/lean
+          done
+      - name: Build MainTheorem and audit the registered inequality
+        run: python3 verify.py 114 upstream
