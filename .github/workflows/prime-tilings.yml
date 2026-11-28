@@ -91,6 +91,15 @@ jobs:
         run: python3 verify.py "$CHECK" upstream
       - name: Check the reptiling classification and square multiples
         if: matrix.check == '634'
+        id: reptiling
         env:
           LEAN_NUM_THREADS: '2'
-        run: python3 verify.py 634-reptiling upstream
+        run: |
+          set -o pipefail
+          python3 verify.py 634-reptiling upstream 2>&1 | tee "$RUNNER_TEMP/reptiling.log"
+      - name: Preserve the Lean diagnostics for a failed translation
+        if: failure() && steps.reptiling.outcome == 'failure'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: reptiling-diagnostics
+          path: ${{ runner.temp }}/reptiling.log

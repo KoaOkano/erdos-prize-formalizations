@@ -46,7 +46,8 @@ private theorem squareReptiling (m : ℕ) (hm : 0 < m) :
     refine ⟨1, 1, fun k => ?_⟩
     change T.angleAt k = T.angleAt k ∧ T.oppLen k = 1 * T.oppLen k
     simp
-  simpa [pow_two] using scaleReptiling one same m hm
+  have count : m * m * 1 = m ^ 2 := by ring
+  exact count ▸ scaleReptiling one same m hm
 
 /-- Squares are included as sums with one zero summand. -/
 theorem reptilingCounts {n : ℕ} (positive : 0 < n) :
