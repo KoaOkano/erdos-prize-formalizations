@@ -9,13 +9,12 @@ namespace PrizeFormalizations.Erdos708
 
 /-- The number of distinct prime factors, summed over all moduli, is a
 uniform upper bound even for intervals that start at negative integers. -/
-theorem integerIntervalCover (A : Finset ℕ) (hA : A.Nonempty) (large : ∀ a ∈ A, 2 ≤ a)
+theorem positiveIntegerIntervalCover (A : Finset ℕ) (hA : A.Nonempty) (positive : ∀ a ∈ A, 0 < a)
     (start : ℤ) : ∃ B ⊆ Icc start (start + (A.max' hA : ℤ) - 1),
       B.card ≤ ∑ a ∈ A, a.primeFactors.card ∧ ((∏ a ∈ A, a : ℕ) : ℤ) ∣ ∏ b ∈ B, b := by
   classical
   let M := A.max' hA
   let interval := Icc start (start + (M : ℤ) - 1)
-  have positive (a : ℕ) (ha : a ∈ A) : 0 < a := by have := large a ha; omega
   have bounded (a : ℕ) (ha : a ∈ A) : a ≤ M := A.le_max' a ha
   have lift (s : ℕ) (e : ℕ ↪ ℤ) (abs : ∀ n, (e n).natAbs = n)
       (mem : ∀ b ∈ Ioc s (s+M), e b ∈ interval) :
@@ -33,11 +32,17 @@ theorem integerIntervalCover (A : Finset ℕ) (hA : A.Nonempty) (large : ∀ a �
         simp only [Finset.prod_map,show ∀ n, Int.natAbsHom (e n) = n from abs]
       rwa [eq]
   by_cases zero : 0 ∈ interval
-  · obtain ⟨a,ha⟩ := hA
-    have one := Finset.card_pos.mpr (Nat.nonempty_primeFactors.mpr (large a ha))
-    have budget := Finset.single_le_sum (f := fun a : ℕ => a.primeFactors.card)
-      (fun b _ => Nat.zero_le _) ha
-    exact ⟨{0},Finset.singleton_subset_iff.mpr zero,by simp; omega,by simp⟩
+  · by_cases hasFactor : ∃ a ∈ A, 2 ≤ a
+    · obtain ⟨a,ha,large⟩ := hasFactor
+      have one := Finset.card_pos.mpr (Nat.nonempty_primeFactors.mpr large)
+      have budget := Finset.single_le_sum (f := fun a : ℕ => a.primeFactors.card)
+        (fun b _ => Nat.zero_le _) ha
+      exact ⟨{0},Finset.singleton_subset_iff.mpr zero,by simp; omega,by simp⟩
+    · have units (a : ℕ) (ha : a ∈ A) : a = 1 := by
+        have := positive a ha
+        have : ¬ 2 ≤ a := fun h => hasFactor ⟨a,ha,h⟩
+        omega
+      exact ⟨∅,Finset.empty_subset _,by simp,by simp [Finset.prod_eq_one units]⟩
   · by_cases pos : 0 < start
     · let s := (start-1).toNat
       let e : ℕ ↪ ℤ := ⟨fun t => t,fun _ _ h => Int.ofNat_inj.mp h⟩
@@ -60,6 +65,12 @@ theorem integerIntervalCover (A : Finset ℕ) (hA : A.Nonempty) (large : ∀ a �
       change start ≤ -(b:ℤ) ∧ -(b:ℤ) ≤ start+(M:ℤ)-1
       have eq : (s:ℤ) = -start-(M:ℤ) := Int.toNat_of_nonneg (by omega)
       omega
+
+/-- The prime-factor bound for the original inputs, all at least two. -/
+theorem integerIntervalCover (A : Finset ℕ) (hA : A.Nonempty) (large : ∀ a ∈ A, 2 ≤ a)
+    (start : ℤ) : ∃ B ⊆ Icc start (start + (A.max' hA : ℤ) - 1),
+      B.card ≤ ∑ a ∈ A, a.primeFactors.card ∧ ((∏ a ∈ A, a : ℕ) : ℤ) ∣ ∏ b ∈ B, b :=
+  positiveIntegerIntervalCover A hA (fun a ha => by have := large a ha; omega) start
 
 /-- In particular, the conjectured 2n bound holds for every set whose inputs
 have at most two distinct prime factors each, regardless of the exponents. -/
