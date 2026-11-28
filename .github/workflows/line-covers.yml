@@ -13,7 +13,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -41,5 +41,7 @@ jobs:
           ref: 32ec902e57c3970283d0d9d9dd3124370c38d666
           path: lefttosolve
           persist-credentials: false
-      - name: Check the five-point and six-point theorems and their axioms
+      - name: Check the five- and six-point bounds and the seven- and eight-point reduction
         run: bash Prize/Erdos132/check-small-sets.sh registry lefttosolve .
+      - name: Enumerate the colourings allowed by the checked Gram identities
+        run: python3 Prize/Erdos132/check_three_distances.py

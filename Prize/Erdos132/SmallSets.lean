@@ -534,7 +534,7 @@ theorem collinearLengths (B : Finset Plane) (line : Collinear ℝ (B : Set Plane
   have bound := card_le_card sub
   rwa [card_image_of_injOn inject,card_erase_of_mem ho] at bound
 
-private lemma bisectorCollinear {x y : Plane} (xy : x ≠ y) :
+theorem bisectorCollinear {x y : Plane} (xy : x ≠ y) :
     Collinear ℝ (AffineSubspace.perpBisector x y : Set Plane) := by
   let : Fact (Module.finrank ℝ Plane = 1 + 1) := ⟨by simp⟩
   apply collinear_iff_finrank_le_one.mpr

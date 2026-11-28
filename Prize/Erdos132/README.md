@@ -22,7 +22,15 @@ For a set with only two positive distances, the squared distance matrix gives a 
 
 For six points, a failure would force three distances with multiplicities 7, 7, and 1. Removing either endpoint of the unique pair would give a five-point two-distance set. Each of the four shared points must then see both removed endpoints at the same distance, since the degree of each kind is two in both five-point sets. All four points would lie on the perpendicular bisector. Distances from an endpoint of four collinear points already give three positive lengths.
 
-Koa Okano (@KoaOkano) contributed these Lean proofs with OpenAI Codex. The unrestricted Erdős–Pach problem remains open.
+## Seven and eight points
+
+Koa Okano formalized a reduction of both sizes to one explicit finite calculation. Normalize the three squared distances to $1$, $1+s$, and $1+s+t$, with $s,t>0$. The three displacement vectors from a point to three others in the plane have Gram determinant zero. The $729$ assignments of three colours to six edges yield $66$ distinct polynomials. Lean checks the coefficient identities and $225$ incompatibility certificates. Each certificate gives a polynomial combination with nonnegative coefficients and at least one positive coefficient, so the polynomials involved cannot both vanish at positive $s,t$. [Gram calculation](SevenShape.lean) · [Certificate checks](SevenTables.lean) · [Incompatibility proof](SevenRules.lean)
+
+The finite enumeration orders the vertices after the first two by the pair of colours they see at these two anchors. Adding edges in this order visits 48,356 partial assignments. At seven vertices 32 assignments survive the polynomial tests. Their colour counts are $(12,6,3)$, $(4,12,5)$, or $(7,7,7)$. In the last case every vertex has two neighbours of each colour. At eight vertices no assignment survives. The enumeration uses necessary conditions, so some surviving colourings might have no planar realization. The classical classification identifies the two realizable seven-point three-distance sets. [Reproducible enumeration](check_three_distances.py) · [Erdős and Fishburn](https://doi.org/10.1016/0012-365X%2895%2900153-N)
+
+For seven points these counts force at least two rare distances. For eight points a counterexample must have one distance of multiplicity one and three of multiplicity nine. Deleting either endpoint of the unique pair gives a seven-point three-distance set with all counts at most nine. Each of the six shared vertices then sees the two deleted endpoints at the same distance. The six vertices would lie on one perpendicular bisector, where they determine at least five lengths. Lean checks both geometric implications under the finite hypothesis `VerifiedSeeds`. The accompanying Python program completes the enumeration. [Lean reduction and axiom audit](SevenConditional.lean) · [Eight-point argument](EightPoints.lean)
+
+Koa Okano (@KoaOkano) contributed these Lean proofs with OpenAI Codex. Independent work by Tomasz Tarłowski also formalizes the five- and six-point cases. A research note gives small-order proofs using the classical classification. The unrestricted Erdős–Pach problem remains open. [Tarłowski’s formalization](https://github.com/tomasztarlowski/erdos-132-rare-distances) · [Small-order arguments, sections 4–5](https://erdosproblems.ai/wiki/research/erdos_132/independent/large_distance_graph_and_convex_extension)
 
 ## Verification
 
@@ -38,4 +46,5 @@ For the five-point and six-point proofs, also clone LeftToSolve’s `open-math-a
 
 ```sh
 bash Prize/Erdos132/check-small-sets.sh /path/to/formal-conjectures /path/to/open-math-agents .
+python3 Prize/Erdos132/check_three_distances.py
 ```
