@@ -25,6 +25,12 @@ Suppose the inputs are $g a$ for $a$ in a set $A$ of $n$ positive integers. Writ
 
 The interval contains $M$ consecutive multiples of $g$. Divide them by $g$ and choose a cover for the reduced inputs. If that cover has fewer than $n$ positions, extend it to $n$ using other positions in the same interval. Scaling the selected positions back multiplies the product by at least $n$ copies of $g$. Taking $g$ to be the gcd reduces any uniform bound $k\ge n$ to the case of positive inputs with gcd one, at the same cardinality. The reduced inputs may include one. [Reduction to gcd one](Primitive.lean)
 
+## Bounds using how often primes occur
+
+For a prime $p$, let $D_p$ be its exponent in the entire input product. Fix a positive integer $t$ with $t^3\le M$. For each input $a$, let $H_t(a)$ retain the full prime powers of $a$ for the primes with $D_p>t$. If $2nH_t(a)\le M$ for every input, every interval has a cover of at most $2n$ positions. Taking $t=\lfloor\sqrt[3]M\rfloor$ gives Theorem 3 of Qingzhen Hu’s manuscript. The Lean proof treats positive and negative interval starts. [Hu, §3](https://aixiv.science/abs/aixiv.261127.000002) · [High-demand theorem](HighDemand.lean)
+
+To split an input $a\ge t$, take its least divisor $d\ge t$. A composite $d$ factors into two smaller divisors of $a$, each below $t$, so $d\le t^2$. Its complementary divisor is at most $M/t$. Each part first takes an unused interval multiple. If every multiple is occupied, those positions already meet the entire demand of any prime whose exponent the smaller replacement omits. The replacement has enough interval multiples to choose a fresh position. The same argument gives a cover of at most $n$ positions whenever each input’s full prime powers for the primes dividing another input have product at most $M/n$. This includes pairwise coprime inputs with arbitrarily many prime factors. [Selection proof and one-per-input bound](FactorDemand.lean)
+
 ## Why the coefficient two is sharp
 
 Set $m=\lfloor\sqrt n\rfloor+1$. Choose $2m$ primes in $[H,5H/4]$ and split them into two groups of $m$. Their cross-products give $m^2$ distinct squarefree semiprimes. Choose any $n$ of these for $A$. Chebyshev’s bound for the prime-counting function gives enough primes in some such interval for every $m$. [Prime intervals](ClosePrimes.lean) · [Construction of the examples](Sharpness.lean)
