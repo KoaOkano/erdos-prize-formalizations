@@ -42,6 +42,10 @@ $$ (C+D-Dq)q^a=C+105(q-1),\qquad C-105\le Dq<C+D. $$
 
 This bounds the possible prime before computing the exponent. [Lean proof](Terminal.lean)
 
+The last-prime lemma also gives $q\mid C-105$ at every exponent. If $D>105$, the only possible integers are $\lfloor C/D\rfloor$ and $\lfloor C/D\rfloor+1$. This reduces an unbounded last-prime search to two divisibility tests once the preceding prime powers are fixed.
+
+The multiplier equation is equivalent to $t+313=32656k$ and $\sigma(t)+315=32865k$ for a natural number $k$. Further, $\gcd(t,\sigma(t))=1$ for a multiplier whose prime factors exceed $630$. A common prime divisor would divide $105$. These three statements are verified in [Terminal.lean](Terminal.lean).
+
 ## Reproduction
 
 From a checkout of [Formal Conjectures at the pinned revision](https://github.com/google-deepmind/formal-conjectures/tree/9097e2f90e66d2f6244209cb1c07f7120d17ec53), with its Lean 4.33.1 toolchain and Mathlib cache, run the following commands. The last command builds the interval certificates and checks the final theorem's transitive axiom list. The output directory holds the compiled modules.
