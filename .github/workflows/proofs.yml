@@ -2,6 +2,7 @@ name: Check Lean proofs
 
 on:
   pull_request:
+    branches: [main]
     paths:
       - Prize/Erdos20/Statement.lean
       - Prize/Erdos20/Threshold.lean

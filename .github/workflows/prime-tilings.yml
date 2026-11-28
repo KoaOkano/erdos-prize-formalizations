@@ -1,0 +1,105 @@
+name: Check prime triangle tilings
+
+on:
+  pull_request:
+    paths:
+      - Prize/Erdos634/**
+      - .github/workflows/prime-tilings.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Registry tiling to a geometric dissection
+            check: 634-geometry
+          - label: Prime counts from Beeson and Roșu
+            check: '634'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: mjbeeson/TriangleTilingPrimeLean
+          ref: 7880520e81b39e48af61ebf59548ccccfe2d8371
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        if: matrix.check == '634'
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Erdos634/lean/.lake/build
+          key: tilings-7880520-ubuntu26-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            tilings-7880520-ubuntu26-${{ runner.arch }}-
+      - name: Provide swap for the largest certificate
+        if: matrix.check == '634'
+        run: |
+          swap_kib=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
+          if [ "$swap_kib" -lt 8388608 ]; then
+            extra_kib=$((8388608 - swap_kib))
+            swapfile=$(sudo mktemp /mnt/erdos634-swap.XXXXXX)
+            sudo chmod 600 "$swapfile"
+            sudo fallocate -l "${extra_kib}K" "$swapfile"
+            sudo mkswap "$swapfile"
+            sudo swapon "$swapfile"
+          fi
+          free -h
+      - name: Build the prime theorem using the authors’ serial procedure
+        if: matrix.check == '634'
+        id: serial
+        working-directory: upstream
+        env:
+          LAKE_RSS_LIMIT_GB: '18'
+          LEAN_NUM_THREADS: '1'
+        run: |
+          code=0
+          timeout --signal=INT --kill-after=1m 290m python3 scripts/lakeserial.py . build \
+            +TriangleTiling.Laczkovich.PrimeMain:olean +Erdos634.Draft.LaczFormalSWWExist:olean || code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - name: Save completed modules after an interrupted build
+        if: failure() && steps.serial.outcome == 'failure'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Erdos634/lean/.lake/build
+          key: tilings-7880520-ubuntu26-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Check the translation and its axioms
+        env:
+          CHECK: ${{ matrix.check }}
+          LEAN_NUM_THREADS: '2'
+        run: python3 verify.py "$CHECK" upstream
+      - name: Check the reptiling classification and square multiples
+        if: matrix.check == '634'
+        id: reptiling
+        env:
+          LEAN_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python3 verify.py 634-reptiling upstream 2>&1 | tee "$RUNNER_TEMP/reptiling.log"
+      - name: Preserve the Lean diagnostics for a failed translation
+        if: failure() && steps.reptiling.outcome == 'failure'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: reptiling-diagnostics
+          path: ${{ runner.temp }}/reptiling.log
