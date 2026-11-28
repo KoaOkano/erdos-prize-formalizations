@@ -22,6 +22,18 @@ The expression increases in each exponent. Its value at the five lower exponents
 
 The Lean theorem states that every multiplier satisfying the equation has at least six distinct prime factors. For four or fewer, the limiting ratio is at most $(631/630)^4 < 32865/32656$. For five factors, Lean derives bounds of $784,834,928,1193,7745$ on the increasing primes. It then checks 89 intervals for the second prime, across all 23 possibilities for the smallest prime. Each time the calculation raises an exponent, that branch covers **every** larger exponent. An unresolved branch makes the check fail. All numerical proofs use Lean's kernel. [Support bound](FivePrimes.lean) · [Prime bounds](FiveWindows.lean) · [Exponent bounds and proof of the checker](FiveCertificate.lean) · [Coverage of the 89 intervals](FiveRanges.lean)
 
+## Six prime factors
+
+An exact Python search also excluded every multiplier with six distinct prime factors. It checked 46,625,616 five-prime prefixes, 220,114,201 possible last factors and 4,715,920,171 exponent ranges. The calculation permits arbitrarily large exponents. Thus this construction needs at least seven distinct prime factors in the multiplier, and at least eleven in the resulting odd weird number. Lean proves that any such multiplier has at least six distinct prime factors. The stronger bound comes from the integer search. [Search](search_six.py) · [Intervals and independently reproducible counts](../../.github/workflows/six-prime-search.yml)
+
+Here is how the search covers the unbounded last prime. Put $H=32865/32656$. If the least prime exceeds $1000$, the product of all six limiting ratios is at most $(1001/1000)^6<H$. If $U$ is the product of the limiting ratios at $631,641,643,647$, the fifth prime $p$ must satisfy $U(p/(p-1))^2>H$. This gives $p<15490$.
+
+For each five-prime prefix the program subdivides the possible exponents. Let $a/b$ be the product of the five exact divisor-sum ratios at their current least exponents, with $b$ the product of those prime powers. Let $u/v$ be the product of the upper ratios. A possible last prime $q$ satisfies
+
+$$ (32865b-32656a)q\ge 32656a-105,\qquad (32865v-32656u)q<32865v. $$
+
+The first inequality follows by giving the last prime exponent one. The second uses its strict limiting ratio. A positive upper coefficient produces a finite last-prime interval. The program tightens the five prefix exponents when necessary and checks every surviving last factor against the full exponent search. The primality filter retains all primes and can retain some composites, which increases the work. Run `python3 Prize/Erdos470/search_six.py` to reproduce the entire search, or use `--first 853 --last 1000` for a short interval with 36,837 prefixes.
+
 ## Last-prime identity
 
 For a prefix $m$ write $C=32656\sigma(m)$ and $D=32865m-C$. If its remaining factor is $q^a$ with $a\ge1$ and prime $q\nmid m$, summing the geometric progression gives

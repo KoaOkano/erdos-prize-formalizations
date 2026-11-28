@@ -1,0 +1,59 @@
+name: Reproduce the six-prime multiplier search
+
+on:
+  pull_request:
+    paths:
+      - Prize/Erdos470/search_five.py
+      - Prize/Erdos470/search_six.py
+      - .github/workflows/six-prime-search.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Smallest prime from ${{ matrix.first }} to ${{ matrix.last }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {first: 631, last: 640, prefixes: 6223482, candidates: 37121795, boxes: 756308055}
+          - {first: 641, last: 642, prefixes: 5335092, candidates: 29999979, boxes: 620311907}
+          - {first: 643, last: 646, prefixes: 4801372, candidates: 26265246, boxes: 544662160}
+          - {first: 647, last: 652, prefixes: 4258925, candidates: 22475595, boxes: 469466865}
+          - {first: 653, last: 660, prefixes: 6980818, candidates: 34550464, boxes: 733867242}
+          - {first: 661, last: 672, prefixes: 2903801, candidates: 13573222, boxes: 292151010}
+          - {first: 673, last: 690, prefixes: 6430602, candidates: 27086573, boxes: 601076333}
+          - {first: 691, last: 718, prefixes: 4042733, candidates: 14533300, boxes: 335343000}
+          - {first: 719, last: 756, prefixes: 3925700, candidates: 11199914, boxes: 272314114}
+          - {first: 757, last: 808, prefixes: 1335246, candidates: 2748943, boxes: 73223693}
+          - {first: 809, last: 852, prefixes: 351008, candidates: 516265, boxes: 15717535}
+          - {first: 853, last: 1000, prefixes: 36837, candidates: 42905, boxes: 1478257}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Search all last primes and all exponents in this interval
+        working-directory: Prize/Erdos470
+        env:
+          FIRST: ${{ matrix.first }}
+          LAST: ${{ matrix.last }}
+          PREFIXES: ${{ matrix.prefixes }}
+          CANDIDATES: ${{ matrix.candidates }}
+          BOXES: ${{ matrix.boxes }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from search_six import verify_six
+
+          result = verify_six(int(os.environ["FIRST"]), int(os.environ["LAST"]))
+          observed = (result.prefixes, result.prime_tuples, result.exponent_boxes)
+          expected = tuple(int(os.environ[key]) for key in ("PREFIXES", "CANDIDATES", "BOXES"))
+          print(f"Prefixes, terminal candidates, exponent ranges: {observed}", flush=True)
+          assert observed == expected, (observed, expected)
+          PY
+

@@ -56,7 +56,8 @@ def reject_exponent_boxes(primes, counts):
 
     powers = list(primes)
     divisor_sums = [p+1 for p in primes]
-    visit(set(range(5)), [1]*5, powers, divisor_sums, prod(divisor_sums), prod(powers),
+    size = len(primes)
+    visit(set(range(size)), [1]*size, powers, divisor_sums, prod(divisor_sums), prod(powers),
           prod(primes), prod(p-1 for p in primes))
 
 
