@@ -1,0 +1,93 @@
+name: Check Erdős 132 proofs
+
+on:
+  pull_request:
+    paths:
+      - Prize/Erdos132/**
+      - .github/workflows/line-covers.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seed-groups:
+    name: Check prefix colours ${{ matrix.a }} and ${{ matrix.b }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        a: [0, 1, 2]
+        b: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: registry
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: registry
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - name: Check all 27 assignments of the remaining three prefix edges
+        working-directory: registry
+        env:
+          A: ${{ matrix.a }}
+          B: ${{ matrix.b }}
+        run: lake env python3 ../Prize/Erdos132/check_seeds.py "$RUNNER_TEMP/prefix" --group "$A" "$B"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: erdos132-seed-${{ matrix.a }}-${{ matrix.b }}
+          path: ${{ runner.temp }}/prefix/Prize/Erdos132/SevenSeed${{ matrix.a }}${{ matrix.b }}.olean*
+          if-no-files-found: error
+          retention-days: 3
+  verify:
+    needs: seed-groups
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: registry
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: registry
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - name: Check the line-cover theorem and its axioms
+        working-directory: registry
+        run: lake env lean "$GITHUB_WORKSPACE/Prize/Erdos132/LineCovers.lean"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: GuillaumeBAUD-coder/open-math-agents
+          ref: 32ec902e57c3970283d0d9d9dd3124370c38d666
+          path: lefttosolve
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          pattern: erdos132-seed-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/seven-seeds
+      - name: Check the five- through eight-point bounds and their axioms
+        run: bash Prize/Erdos132/check-small-sets.sh registry lefttosolve . "$RUNNER_TEMP/seven-seeds"
+      - name: Enumerate the colourings allowed by the checked Gram identities
+        run: python3 Prize/Erdos132/check_three_distances.py
