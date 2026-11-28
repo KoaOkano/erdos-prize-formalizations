@@ -14,6 +14,7 @@ REGISTRY = '9097e2f90e66d2f6244209cb1c07f7120d17ec53'
 SUNFLOWER = '92b516ef8e2abf66c3db7aa31438d3010bc7956f'
 LEMNISCATE = 'f40d41fa0a73b47d19f36574ed06c0fab387b5f1'
 PRIME_TILINGS = '7880520e81b39e48af61ebf59548ccccfe2d8371'
+LEFTTOSOLVE = 'da942fcbcd485eb0c2abd945b618003f9eee41bb'
 AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 
 CHECKS = {
@@ -29,13 +30,16 @@ CHECKS = {
     '634-geometry': (PRIME_TILINGS, '.', ['Erdos634.SssCongruent'],
                      ['Prize.Erdos634.Statement', 'Prize.Erdos634.Dissection'],
                      ['PrizeFormalizations.Erdos634.hasDissection']),
+    '634-registry': (REGISTRY, '.', ['Mathlib'],
+                     ['OMAStatements.S_erdos_634', 'Prize.Erdos634.Statement', 'Prize.Erdos634.RegistryCheck'],
+                     ['PrizeFormalizations.Erdos634.matchesRegistry']),
     '634': (PRIME_TILINGS, '.', ['Erdos634.SssCongruent', 'TriangleTiling.Laczkovich.PrimeMain'],
             ['Prize.Erdos634.Statement', 'Prize.Erdos634.Dissection', 'Prize.Erdos634.Proof'],
             ['PrizeFormalizations.Erdos634.solution']),
 }
 
 
-def check_modules(lean, env, modules, declarations):
+def check_modules(lean, env, modules, declarations, extra_sources=None):
     """Compile local sources in order, then audit the axioms of the compiled constants."""
     with tempfile.TemporaryDirectory() as output:
         build = Path(output)
@@ -45,8 +49,12 @@ def check_modules(lean, env, modules, declarations):
             path = Path(*name.split('.'))
             target = (build / path).with_suffix('.olean')
             target.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run([lean, '-R', ROOT, '-o', target, (ROOT / path).with_suffix('.lean')],
-                           cwd=ROOT, env=env, check=True)
+            source_root = ROOT
+            if extra_sources and name in extra_sources:
+                source_root = build
+                (build / path).with_suffix('.lean').write_bytes(extra_sources[name])
+            src = (source_root / path).with_suffix('.lean')
+            subprocess.run([lean, '-R', source_root, '-o', target, src], cwd=source_root, env=env, check=True)
         audit = build / 'CheckPrizeAxioms.lean'
         audit.write_text('import ' + modules[-1] + '\n\n/-! Audit the compiled declarations. -/\n' + ''.join(
             '#print axioms ' + name + '\n' for name in declarations), encoding='utf8')
@@ -72,7 +80,14 @@ def main():
     parser.add_argument('problem', choices=CHECKS)
     parser.add_argument('checkout', type=Path, help='Root of the upstream Git checkout')
     parser.add_argument('--lake', default='lake', help='Lake executable for the source toolchain')
+    parser.add_argument('--lefttosolve', type=Path, help='open-math-agents checkout for the 634-registry check')
     args = parser.parse_args()
+    extra = {}
+    if args.problem == '634-registry':
+        if args.lefttosolve is None:
+            parser.error('634-registry requires --lefttosolve')
+        extra['OMAStatements.S_erdos_634'] = subprocess.check_output(
+            ['git', 'show', LEFTTOSOLVE + ':statements/erdos-634.lean'], cwd=args.lefttosolve)
     pin, subdir, targets, modules, declarations = CHECKS[args.problem]
     checkout = args.checkout.resolve()
     current = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=checkout, text=True).strip()
@@ -89,7 +104,7 @@ def main():
     prefix = subprocess.check_output([args.lake, 'env', 'lean', '--print-prefix'], cwd=project, text=True).strip()
     lean = Path(prefix) / 'bin' / ('lean.exe' if os.name == 'nt' else 'lean')
     env = dict(os.environ, PATH=path, LEAN_PATH=os.pathsep.join(imports))
-    check_modules(lean, env, modules, declarations)
+    check_modules(lean, env, modules, declarations, extra)
 
 
 if __name__ == '__main__':

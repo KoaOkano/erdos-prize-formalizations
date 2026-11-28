@@ -16,3 +16,9 @@ python3 verify.py 634 /path/to/TriangleTilingPrimeLean
 ```
 
 The first check audits the passage from a simplex tiling to a congruent dissection. The second compiles the authors’ prime theorem and audits the registered prime-count conclusion. For memory-constrained machines, the authors document a serial build of the classification before running the second check. [Build instructions](https://github.com/mjbeeson/TriangleTilingPrimeLean/tree/7880520e81b39e48af61ebf59548ccccfe2d8371#building)
+
+The registry comparison uses Lean 4.33.1. It reads the original statement from LeftToSolve’s pinned Git object and verifies equality of the two theorem types by reflexivity. The axiom audit also checks that the comparison does not use the registry’s admitted proof. [Registered statement](https://github.com/GuillaumeBAUD-coder/open-math-agents/blob/da942fcbcd485eb0c2abd945b618003f9eee41bb/statements/erdos-634.lean) · [Public geometry check](https://github.com/KoaOkano/erdos-prize-formalizations/actions/runs/46112006525/job/140877394233)
+
+```sh
+python3 verify.py 634-registry /path/to/formal-conjectures --lefttosolve /path/to/open-math-agents
+```

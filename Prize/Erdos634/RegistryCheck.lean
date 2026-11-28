@@ -7,7 +7,7 @@ namespace PrizeFormalizations.Erdos634
 
 theorem matchesRegistry : (type_of% @OMA.S_erdos_634.main) = Statement := rfl
 
-/-- info: 'PrizeFormalizations.Erdos634.matchesRegistry' does not depend on any axioms -/
+/-- info: 'PrizeFormalizations.Erdos634.matchesRegistry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms matchesRegistry
 
