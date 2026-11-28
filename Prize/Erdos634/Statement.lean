@@ -55,4 +55,22 @@ theorem topologicalInterior_subset (t : Triangle) :
   · change w 2 < 1
     linarith
 
+/-- The simplex interior is also contained in the ordinary interior of its
+convex hull. Full dimension supplies an affine basis, whose coordinate
+half-spaces describe that ordinary interior. -/
+theorem simplexInterior_subset (t : Triangle) :
+    t.interior ⊆ interior (convexHull ℝ (Set.range t.points)) := by
+  classical
+  let b : AffineBasis (Fin 3) ℝ Plane :=
+    ⟨t.points,t.independent,t.independent.affineSpan_eq_top_iff_card_eq_finrank_add_one.mpr (by simp)⟩
+  intro p hp
+  let w := fun i => b.coord i p
+  have sum : ∑ i, w i = 1 := b.sum_coord_apply_eq_one p
+  have value : Finset.univ.affineCombination ℝ t.points w = p := b.affineCombination_coord_eq_self p
+  rw [← value] at hp
+  have positive := (Affine.Simplex.affineCombination_mem_interior_iff sum).mp hp
+  change p ∈ interior (convexHull ℝ (Set.range b))
+  rw [b.interior_convexHull]
+  exact fun i => (positive i).1
+
 end PrizeFormalizations.Erdos634

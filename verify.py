@@ -29,13 +29,13 @@ CHECKS = {
             ['PrizeFormalizations.Erdos114.solution']),
     '634-geometry': (PRIME_TILINGS, '.', ['Erdos634.SssCongruent'],
                      ['Prize.Erdos634.Statement', 'Prize.Erdos634.Dissection'],
-                     ['PrizeFormalizations.Erdos634.hasDissection']),
+                     ['PrizeFormalizations.Erdos634.hasDissection', 'PrizeFormalizations.Erdos634.cut_iff_dissection']),
     '634-registry': (REGISTRY, '.', ['Mathlib'],
                      ['OMAStatements.S_erdos_634', 'Prize.Erdos634.Statement', 'Prize.Erdos634.RegistryCheck'],
                      ['PrizeFormalizations.Erdos634.matchesRegistry']),
     '634': (PRIME_TILINGS, '.', ['Erdos634.SssCongruent', 'TriangleTiling.Laczkovich.PrimeMain'],
             ['Prize.Erdos634.Statement', 'Prize.Erdos634.Dissection', 'Prize.Erdos634.Proof'],
-            ['PrizeFormalizations.Erdos634.solution']),
+            ['PrizeFormalizations.Erdos634.solution', 'PrizeFormalizations.Erdos634.primeClassification']),
 }
 
 
