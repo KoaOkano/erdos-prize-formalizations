@@ -1,4 +1,4 @@
-name: Check Erdős 132 line covers
+name: Check Erdős 132 proofs
 
 on:
   pull_request:
@@ -35,3 +35,11 @@ jobs:
       - name: Check the line-cover theorem and its axioms
         working-directory: registry
         run: lake env lean "$GITHUB_WORKSPACE/Prize/Erdos132/LineCovers.lean"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: GuillaumeBAUD-coder/open-math-agents
+          ref: 32ec902e57c3970283d0d9d9dd3124370c38d666
+          path: lefttosolve
+          persist-credentials: false
+      - name: Check the five-point and six-point theorems and their axioms
+        run: bash Prize/Erdos132/check-small-sets.sh registry lefttosolve .

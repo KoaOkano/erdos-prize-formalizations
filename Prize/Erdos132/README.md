@@ -1,4 +1,4 @@
-# Rare distances for points on finitely many lines
+# Rare distances in finite planar sets
 
 Erdős and Pach asked whether the number of distances realized by at most $n$ unordered pairs must grow without bound for every set of $n$ points in the Euclidean plane. Here a distance counts only if two distinct points realize it. [Original question](https://www.erdosproblems.com/132) · [Registered counting conventions, by @YourFriendPollux](https://github.com/GuillaumeBAUD-coder/open-math-agents/blob/32ec902e/statements/erdos-132.lean)
 
@@ -14,7 +14,15 @@ To see that $k$ distances exist, fix one of the points. Each positive distance f
 
 The same file proves a second sufficient condition for an arbitrary planar set. If it realizes at least $k$ distances and its first $k$ rounds contain $w$ points with $w^3\le n^2$, it has at least $k$ rare distances. The proof counts pairs of neighbors with a common center and uses the fact that two circles with different centers intersect in at most two points. A related published research note gives a convex-layer argument for the original problem. [Research note, sections 2–3](https://erdosproblems.ai/wiki/research/erdos_132/independent/large_distance_graph_and_convex_extension)
 
-Koa Okano (@KoaOkano) contributed this Lean formalization with OpenAI Codex. The unrestricted Erdős–Pach problem remains open.
+## Five and six points
+
+Every set of five or six planar points has at least two rare distances. The proof uses the registered counting conventions and the counting inequality formalized by @TanmayPatil-1. [Lean proof](SmallSets.lean) · [Counting inequality](https://github.com/GuillaumeBAUD-coder/open-math-agents/blob/32ec902e57c3970283d0d9d9dd3124370c38d666/reductions/erdos-132.R1.lean)
+
+For a set with only two positive distances, the squared distance matrix gives a Gram matrix of rank at most two. Its minors exclude a point with three neighbors at the same distance in any five-point subset. The proof checks all 128 assignments of the seven undetermined distances using polynomial identities. Each point of a five-point two-distance set consequently has two neighbors of each kind. Five is the classical maximum size of a planar two-distance set. [Erdős and Fishburn, *Maximum planar sets that determine k distances*](https://doi.org/10.1016/0012-365X%2895%2900153-N)
+
+For six points, a failure would force three distances with multiplicities 7, 7, and 1. Removing either endpoint of the unique pair would give a five-point two-distance set. Each of the four shared points must then see both removed endpoints at the same distance, since the degree of each kind is two in both five-point sets. All four points would lie on the perpendicular bisector. Distances from an endpoint of four collinear points already give three positive lengths.
+
+Koa Okano (@KoaOkano) contributed these Lean proofs with OpenAI Codex. The unrestricted Erdős–Pach problem remains open.
 
 ## Verification
 
@@ -25,3 +33,9 @@ lake env lean /absolute/path/to/Prize/Erdos132/LineCovers.lean
 ```
 
 Lean 4.33.1 verifies the three main theorems and checks their axiom reports in the same file. The allowed axioms are `propext`, `Classical.choice`, and `Quot.sound`.
+
+For the five-point and six-point proofs, also clone LeftToSolve’s `open-math-agents` repository. From this proof repository run the command below. It reads the registered statement and counting inequality at their pinned revision. Lean checks the final theorems and the three geometric lemmas against the same axiom list.
+
+```sh
+bash Prize/Erdos132/check-small-sets.sh /path/to/formal-conjectures /path/to/open-math-agents .
+```
