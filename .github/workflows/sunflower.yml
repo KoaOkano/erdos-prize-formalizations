@@ -1,0 +1,37 @@
+name: Verify the full sunflower proof
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/sunflower.yml
+      - .github/workflows/sunflower-stage.yml
+      - sunflower_package.py
+      - sunflower_stage.py
+      - verify.py
+      - Prize/Erdos20/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  first:
+    uses: ./.github/workflows/sunflower-stage.yml
+    with:
+      stage: first
+      minutes: 160
+  second:
+    needs: first
+    if: needs.first.outputs.complete != 'true'
+    uses: ./.github/workflows/sunflower-stage.yml
+    with:
+      stage: second
+      minutes: 210
+  final:
+    needs: second
+    if: needs.second.outputs.complete != 'true'
+    uses: ./.github/workflows/sunflower-stage.yml
+    with:
+      stage: final
+      minutes: 285
+      require-complete: true
