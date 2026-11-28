@@ -1,0 +1,85 @@
+name: Resume the pinned sunflower build
+
+on:
+  workflow_call:
+    inputs:
+      stage:
+        required: true
+        type: string
+      minutes:
+        required: true
+        type: number
+      require-complete:
+        default: false
+        type: boolean
+    outputs:
+      complete:
+        value: ${{ jobs.compile.outputs.complete }}
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 355
+    outputs:
+      complete: ${{ steps.build.outputs.complete }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: openai/math
+          ref: 92b516ef8e2abf66c3db7aa31438d3010bc7956f
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            lean/OAI
+            lean/patches
+      - run: python3 sunflower_package.py upstream sunflower-build
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: sunflower-build
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - name: Identify compatible compiled modules
+        id: key
+        env:
+          SOURCE: ${{ hashFiles('sunflower_package.py', 'verify.py', 'Prize/Erdos20/**/*.lean') }}
+          ARCH: ${{ runner.arch }}
+        run: echo "prefix=sunflower-92b516e-ubuntu26-$ARCH-$SOURCE-" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        id: restore
+        with:
+          path: sunflower-build/.lake/build
+          key: ${{ steps.key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.stage }}
+          restore-keys: |
+            ${{ steps.key.outputs.prefix }}${{ github.run_id }}-
+            ${{ steps.key.outputs.prefix }}
+      - name: Compile the source theorem and the registered statement
+        id: build
+        working-directory: sunflower-build
+        env:
+          LEAN_NUM_THREADS: '3'
+          MINUTES: ${{ inputs.minutes }}
+        run: python3 ../sunflower_stage.py "$MINUTES"
+      - name: Save completed modules for the next runner
+        if: always() && steps.build.outcome != 'skipped' && steps.build.outputs.complete != 'true' && steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: sunflower-build/.lake/build
+          key: ${{ steps.key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.stage }}
+      - name: Audit the unconditional theorem
+        if: steps.build.outputs.complete == 'true'
+        working-directory: sunflower-build
+        run: lake env lean "$GITHUB_WORKSPACE/Prize/Erdos20/Audit.lean"
+      - name: Require completion in the final stage
+        if: inputs.require-complete && steps.build.outputs.complete != 'true'
+        run: |
+          echo "::error::The full proof is still pending. The saved modules can be reused on a rerun."
+          exit 1

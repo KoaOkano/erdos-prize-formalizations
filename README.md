@@ -45,4 +45,4 @@ lake build +Prize.Erdos20.Proof:olean
 lake env lean ../Prize/Erdos20/Audit.lean
 ```
 
-The final command checks the axiom report for the registered statement after applying the fully compiled source theorem. The GitHub workflow saves compiled modules if a build reaches the runner’s time limit. A rerun of that workflow run resumes from its saved modules.
+The final command checks the axiom report for the registered statement after applying the fully compiled source theorem. GitHub runs up to three successive build stages. Each timed stage saves completed modules for the next one. The workflow passes only when the full theorem builds and the axiom audit succeeds. A rerun can reuse the last checkpoint.
