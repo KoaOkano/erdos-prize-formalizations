@@ -32,3 +32,17 @@ python verify.py 114 /path/to/ehp-lemniscate-verification-20261108
 **Verification record, November 28, 2026.** Lean 4.33.1 checked the two translations and found only the three standard axioms above. It also checked that both local statements are definitionally equal to the types of the original registry declarations. The comparison inspects the declaration types and uses neither admitted proof. Independent builds of the full external proofs are in progress. [Registry check](RegistryCheck.lean) · [OpenAI’s comparator specification](https://github.com/openai/math/blob/92b516ef8e2abf66c3db7aa31438d3010bc7956f/lean/ComparatorChallenges/Sunflower.json) · [Zhang’s upstream verification record](https://github.com/zhangteng2000/ehp-lemniscate-verification-20261108/blob/f40d41fa0a73b47d19f36574ed06c0fab387b5f1/lean/verification.json)
 
 The registry definitions in `Statement.lean` are adapted from Formal Conjectures under its [Apache 2.0 license](LICENSE.formal-conjectures).
+
+### Building just the sunflower proof on Linux
+
+The public source contains many independent papers. The following commands create a Lake workspace for the sunflower theorem with the exact Mathlib revision, two external proof libraries, and compatibility patches specified by OpenAI. Use a clean checkout of the pinned revision and run these commands from this repository.
+
+```sh
+python3 sunflower_package.py /path/to/openai-math sunflower-build
+cd sunflower-build
+lake exe cache get
+lake build +Prize.Erdos20.Proof:olean
+lake env lean ../Prize/Erdos20/Audit.lean
+```
+
+The final command checks the axiom report for the registered statement after applying the fully compiled source theorem. The GitHub workflow saves compiled modules if a build reaches the runner’s time limit. A rerun of that workflow run resumes from its saved modules.

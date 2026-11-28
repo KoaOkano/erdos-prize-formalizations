@@ -1,0 +1,64 @@
+name: Verify the full sunflower proof
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/sunflower.yml
+      - sunflower_package.py
+      - Prize/Erdos20/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: openai/math
+          ref: 92b516ef8e2abf66c3db7aa31438d3010bc7956f
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            lean/OAI
+            lean/patches
+      - run: python3 sunflower_package.py upstream sunflower-build
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: sunflower-build
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: sunflower-build/.lake/build
+          key: sunflower-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            sunflower-${{ github.sha }}-${{ github.run_id }}-
+      - name: Compile the published proof and the registered statement
+        id: compile
+        working-directory: sunflower-build
+        env:
+          LEAN_NUM_THREADS: '3'
+        run: |
+          code=0
+          timeout --signal=INT --kill-after=1m 295m lake build +Prize.Erdos20.Proof:olean || code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - name: Save compiled modules if the build reached its time limit
+        if: failure() && steps.compile.outputs.exit_code == '124'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: sunflower-build/.lake/build
+          key: sunflower-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Audit the unconditional theorem
+        working-directory: sunflower-build
+        run: lake env lean "$GITHUB_WORKSPACE/Prize/Erdos20/Audit.lean"
