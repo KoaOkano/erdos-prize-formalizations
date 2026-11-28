@@ -1,0 +1,77 @@
+name: Check prime triangle tilings
+
+on:
+  pull_request:
+    paths:
+      - Prize/Erdos634/**
+      - .github/workflows/prime-tilings.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Registry tiling to a geometric dissection
+            check: 634-geometry
+          - label: Prime counts from Beeson and Roșu
+            check: '634'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: mjbeeson/TriangleTilingPrimeLean
+          ref: 7880520e81b39e48af61ebf59548ccccfe2d8371
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        if: matrix.check == '634'
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Erdos634/lean/.lake/build
+          key: tilings-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            tilings-${{ github.sha }}-${{ github.run_id }}-
+      - name: Build the prime theorem using the authors’ serial procedure
+        if: matrix.check == '634'
+        id: serial
+        working-directory: upstream
+        env:
+          LAKE_RSS_LIMIT_GB: '13.5'
+          LEAN_NUM_THREADS: '1'
+        run: |
+          code=0
+          timeout --signal=INT --kill-after=1m 290m python3 scripts/lakeserial.py . build +TriangleTiling.Laczkovich.PrimeMain:olean || code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - name: Save verified modules at the runner time limit
+        if: failure() && steps.serial.outputs.exit_code == '124'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Erdos634/lean/.lake/build
+          key: tilings-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Check the translation and its axioms
+        env:
+          CHECK: ${{ matrix.check }}
+          LEAN_NUM_THREADS: '2'
+        run: python3 verify.py "$CHECK" upstream

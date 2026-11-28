@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 REGISTRY = '9097e2f90e66d2f6244209cb1c07f7120d17ec53'
 SUNFLOWER = '92b516ef8e2abf66c3db7aa31438d3010bc7956f'
 LEMNISCATE = 'f40d41fa0a73b47d19f36574ed06c0fab387b5f1'
+PRIME_TILINGS = '7880520e81b39e48af61ebf59548ccccfe2d8371'
 AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 
 CHECKS = {
@@ -25,6 +26,12 @@ CHECKS = {
     '114': (LEMNISCATE, 'lean', ['EHP.MainTheorem'],
             ['Prize.Erdos114.Statement', 'Prize.Erdos114.Proof'],
             ['PrizeFormalizations.Erdos114.solution']),
+    '634-geometry': (PRIME_TILINGS, '.', ['Erdos634.SssCongruent'],
+                     ['Prize.Erdos634.Statement', 'Prize.Erdos634.Dissection'],
+                     ['PrizeFormalizations.Erdos634.hasDissection']),
+    '634': (PRIME_TILINGS, '.', ['Erdos634.SssCongruent', 'TriangleTiling.Laczkovich.PrimeMain'],
+            ['Prize.Erdos634.Statement', 'Prize.Erdos634.Dissection', 'Prize.Erdos634.Proof'],
+            ['PrizeFormalizations.Erdos634.solution']),
 }
 
 
