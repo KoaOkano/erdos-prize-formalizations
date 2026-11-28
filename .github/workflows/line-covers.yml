@@ -1,0 +1,37 @@
+name: Check Erdős 132 line covers
+
+on:
+  pull_request:
+    paths:
+      - Prize/Erdos132/**
+      - .github/workflows/line-covers.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: registry
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: registry
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - name: Check the line-cover theorem and its axioms
+        working-directory: registry
+        run: lake env lean "$GITHUB_WORKSPACE/Prize/Erdos132/LineCovers.lean"
