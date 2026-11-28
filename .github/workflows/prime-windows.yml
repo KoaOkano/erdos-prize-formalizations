@@ -1,0 +1,46 @@
+name: Check primitive weird number windows
+
+on:
+  pull_request:
+    paths:
+      - Prize/Erdos470/**
+      - .github/workflows/prime-windows.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: registry
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: 2984144b7dce245fb9dea961d428de4809d60a39
+          path: lefttosolve
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /reductions/Erdos470.erdos_470.parts.ii.R3.lean
+            /proofs/Erdos470.erdos_470.parts.ii.R3.H1.lean
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: registry
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - name: Compile the number-theoretic results and check their axioms
+        run: bash Prize/Erdos470/check.sh registry lefttosolve
