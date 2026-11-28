@@ -36,6 +36,10 @@ CHECKS = {
     '634': (PRIME_TILINGS, '.', ['Erdos634.SssCongruent', 'TriangleTiling.Laczkovich.PrimeMain'],
             ['Prize.Erdos634.Statement', 'Prize.Erdos634.Dissection', 'Prize.Erdos634.Proof'],
             ['PrizeFormalizations.Erdos634.solution', 'PrizeFormalizations.Erdos634.primeClassification']),
+    '634-reptiling': (PRIME_TILINGS, '.', ['Erdos634.SssCongruent', 'Erdos634.Draft.LaczFormalSWWExist'],
+                      ['Prize.Erdos634.Statement', 'Prize.Erdos634.Dissection', 'Prize.Erdos634.Reptiling'],
+                      ['PrizeFormalizations.Erdos634.squareMultipleCut', 'PrizeFormalizations.Erdos634.reptilingCounts',
+                       'PrizeFormalizations.Erdos634.reptilingPrimeTest', 'PrizeFormalizations.Erdos634.cutOfReptilingCount']),
 }
 
 

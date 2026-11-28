@@ -72,7 +72,8 @@ jobs:
           LEAN_NUM_THREADS: '1'
         run: |
           code=0
-          timeout --signal=INT --kill-after=1m 290m python3 scripts/lakeserial.py . build +TriangleTiling.Laczkovich.PrimeMain:olean || code=$?
+          timeout --signal=INT --kill-after=1m 290m python3 scripts/lakeserial.py . build \
+            +TriangleTiling.Laczkovich.PrimeMain:olean +Erdos634.Draft.LaczFormalSWWExist:olean || code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
       - name: Save completed modules after an interrupted build
@@ -88,3 +89,8 @@ jobs:
           CHECK: ${{ matrix.check }}
           LEAN_NUM_THREADS: '2'
         run: python3 verify.py "$CHECK" upstream
+      - name: Check the reptiling classification and square multiples
+        if: matrix.check == '634'
+        env:
+          LEAN_NUM_THREADS: '2'
+        run: python3 verify.py 634-reptiling upstream
