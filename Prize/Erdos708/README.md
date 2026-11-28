@@ -7,6 +7,12 @@ $$
 $$
 In particular, the conjectured $2|A|$ bound holds whenever the average of $\omega(a)$ is at most two. This includes all moduli of the form $p^e$ or $p^e q^f$, with arbitrary positive exponents. The full Erdős–Surányi problem allows arbitrary moduli. [Problem 708](https://www.erdosproblems.com/708) · [Signed interval theorem](IntegerIntervals.lean)
 
+Let $h_2(n)$ be the least uniform cover size for $n$ moduli each having at most two **distinct** prime factors. For every $n\ge1$, Lean proves
+
+$$2n-4(\lfloor\sqrt n\rfloor+1)\ \le h_2(n)\le 2n,\qquad \lim_{n\to\infty}\frac{h_2(n)}{n}=2.$$
+
+The lower bound holds for the unrestricted problem as well. The examples already use squarefree products of two distinct primes. Erdős and Surányi proved the asymptotic lower bound in 1959. This formalization gives explicit finite bounds and checks the limit using the at-most definition on signed integer intervals. [Original lower bound, §9](https://www.renyi.hu/~p_erdos/1959-07.pdf#page=6) · [Formal bounds and limit](TwoFactorThreshold.lean)
+
 ## Proof
 
 First take a positive interval $I=\{s+1,\ldots,s+M\}$. Fix a prime $p$. For each $a\in A$, consider the interval members divisible by $p^{v_p(a)}$. These sets satisfy Hall’s condition. In a nonempty subfamily, let $d$ be the smallest of its required prime powers. Every input $a$ in that subfamily is divisible by $d$ and satisfies $d\le a\le M$. The distinct integers $d\lfloor s/d\rfloor+a$ all belong to $I$ and are multiples of $d$. Hence the union of the allowed sets has at least the cardinality of the subfamily. Hall’s theorem gives a distinct representative for every input, for this fixed prime. [Matching proof](PrimeFactors.lean)
@@ -19,6 +25,12 @@ Suppose the inputs are $g a$ for $a$ in a set $A$ of $n$ positive integers. Writ
 
 The interval contains $M$ consecutive multiples of $g$. Divide them by $g$ and choose a cover for the reduced inputs. If that cover has fewer than $n$ positions, extend it to $n$ using other positions in the same interval. Scaling the selected positions back multiplies the product by at least $n$ copies of $g$. Taking $g$ to be the gcd reduces any uniform bound $k\ge n$ to the case of positive inputs with gcd one, at the same cardinality. The reduced inputs may include one. [Reduction to gcd one](Primitive.lean)
 
+## Why the coefficient two is sharp
+
+Set $m=\lfloor\sqrt n\rfloor+1$. Choose $2m$ primes in $[H,5H/4]$ and split them into two groups of $m$. Their cross-products give $m^2$ distinct squarefree semiprimes. Choose any $n$ of these for $A$. Chebyshev’s bound for the prime-counting function gives enough primes in some such interval for every $m$. [Prime intervals](ClosePrimes.lean) · [Construction of the examples](Sharpness.lean)
+
+Let $D$ be the product of the $2m$ primes. Every input is less than $2H^2$, so a block of $\max A$ positive integers fits strictly between $D^2-H^2$ and $D^2+H^2$. Away from $D^2$, a block member can supply at most one factor from the chosen primes, counting multiplicity. Otherwise the product of two chosen primes divides its nonzero difference from $D^2$, whose absolute value is less than $H^2$. The centre supplies two copies of each prime. Covering the $2n$ factors in the input product therefore requires at least $2n-4m$ positions. [Prime-factor count](PrimeWeight.lean)
+
 Koa Okano (@KoaOkano) contributed the Lean proofs with OpenAI Codex. Erdős and Surányi posed the interval-product problem. John Tripodo discusses the at-most and exact cardinality conventions in his work on the small cases. The universally quantified bound here uses the at-most convention. [Erdős and Surányi, 1959](https://users.renyi.hu/~p_erdos/1959-07.pdf) · [Tripodo, §1](https://hexagonmath.org/pdf/2611.00694v1) · [Registry statement issue](https://github.com/lefttosolve2/open-math-agents/issues/6641)
 
 ## Verification
@@ -29,4 +41,4 @@ In the pinned [Formal Conjectures checkout](https://github.com/google-deepmind/f
 lake env bash /path/to/erdos-prize-formalizations/Prize/Erdos708/check.sh
 ```
 
-Lean 4.33.1 checks the matching, the signed intervals, the scaling argument, and the reduction to gcd one. The guarded axiom reports allow only `propext`, `Classical.choice`, and `Quot.sound`.
+Lean 4.33.1 checks the matching, the signed intervals, the reduction to gcd one, the lower examples, and the asymptotic limit. The guarded axiom reports allow only `propext`, `Classical.choice`, and `Quot.sound`.
