@@ -8,15 +8,16 @@ open scoped BigOperators
 
 namespace PrizeFormalizations.Erdos708
 
-/-- An exact common size forces k ≤ n+1 on the dense input {2,…,n+1}.
-The lower examples force k > n+1 for every n ≥ 6. This uses the
-natural-number blocks of the original LeftToSolve statement. -/
-theorem noUniformExactSize (n : ℕ) (six : 6 ≤ n) (k : ℕ) :
-    ¬ (∀ (A : Finset ℕ) (hA : A.Nonempty), A.card = n → (∀ a ∈ A, 2 ≤ a) →
+/-- Exact cardinality for every input and interval, as in the pinned statement. -/
+def UniformExactSize (n k : ℕ) : Prop :=
+    ∀ (A : Finset ℕ) (hA : A.Nonempty), A.card = n → (∀ a ∈ A, 2 ≤ a) →
       ∀ I : Finset ℕ, (∃ start : ℕ, I = Icc start (start + A.max' hA - 1)) →
-        ∃ B ⊆ I, B.card = k ∧ (∏ a ∈ A, a) ∣ ∏ b ∈ B, b) := by
+        ∃ B ⊆ I, B.card = k ∧ (∏ a ∈ A, a) ∣ ∏ b ∈ B, b
+
+/-- The input {2,…,n+1} caps every common exact size, independently of divisibility. -/
+theorem exactSizeCap {n k : ℕ} (positive : 0 < n) (uniform : UniformExactSize n k) :
+    k ≤ n+1 := by
   classical
-  intro uniform
   let U := Icc 2 (n+1)
   have top : n+1 ∈ U := Finset.mem_Icc.mpr ⟨by omega,le_rfl⟩
   have hU : U.Nonempty := ⟨n+1,top⟩
@@ -25,7 +26,13 @@ theorem noUniformExactSize (n : ℕ) (six : 6 ≤ n) (k : ℕ) :
   have size : U.card = n := by simp [U,Nat.card_Icc]
   obtain ⟨B,sub,card,_⟩ := uniform U hU size (fun _ ha => (Finset.mem_Icc.mp ha).1)
     (Icc 1 (1+U.max' hU-1)) ⟨1,rfl⟩
-  have short : k ≤ n+1 := by simpa [card,maximum,Nat.card_Icc] using Finset.card_le_card sub
+  simpa [card,maximum,Nat.card_Icc] using Finset.card_le_card sub
+
+/-- The lower examples force k > n+1 for every n ≥ 6. -/
+theorem noUniformExactSize (n : ℕ) (six : 6 ≤ n) (k : ℕ) : ¬ UniformExactSize n k := by
+  classical
+  intro uniform
+  have short := exactSizeCap (by omega : 0 < n) uniform
   by_cases finiteRange : n ≤ 25
   · obtain ⟨A,hA,cardA,valid,s,lower⟩ := smallLowerExamples n six finiteRange
     obtain ⟨T,inside,sizeT,dvd⟩ := uniform A hA cardA valid
