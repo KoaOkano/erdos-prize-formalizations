@@ -1,0 +1,44 @@
+name: Check the excess-630 construction
+
+on:
+  pull_request:
+    paths:
+      - Prize/Erdos470/**
+      - .github/workflows/odd-excess.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 280
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: registry
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: registry
+          auto-config: false
+          build: false
+          test: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - name: Audit the multiplier criterion and terminal prime bound
+        working-directory: registry
+        run: |
+          lake env lean ../Prize/Erdos470/OddExcess.lean
+          lake env lean ../Prize/Erdos470/Terminal.lean
+      - name: Reproduce the five-prime exclusion
+        run: python3 Prize/Erdos470/search_five.py
+      - name: Kernel-check every prime interval and the unrestricted support bound
+        working-directory: registry
+        run: lake env python3 ../Prize/Erdos470/check_five.py "$RUNNER_TEMP/five-prime-proof"
