@@ -18,7 +18,9 @@ For a given tuple the program bounds
 
 $$32656\prod_i\frac{\sigma(p_i^{e_i})}{p_i^{e_i}}-\frac{105}{\prod_i p_i^{e_i}}.$$
 
-The expression increases in each exponent. Its value at the five lower exponents is a lower bound. An upper bound uses $p/(p-1)$ for every free factor and drops the negative term. When these bounds exclude $32865$, the entire range is discarded. Otherwise one exponent is either fixed at its current value or increased by at least one. The program checks both branches with integer arithmetic. Completing the finite tree establishes the exclusion. The Lean audit covers the implication to odd weirdness and the terminal-prime calculation. Python carries out the exhaustive enumeration.
+The expression increases in each exponent. Its value at the five lower exponents is a lower bound. An upper bound uses $p/(p-1)$ for every free factor and drops the negative term. When these bounds exclude $32865$, the entire range is discarded. Otherwise one exponent is either fixed at its current value or increased by at least one. The program checks both branches with integer arithmetic.
+
+The Lean theorem states that every multiplier satisfying the equation has at least six distinct prime factors. For four or fewer, the limiting ratio is at most $(631/630)^4 < 32865/32656$. For five factors, Lean derives bounds of $784,834,928,1193,7745$ on the increasing primes. It then checks 89 intervals for the second prime, across all 23 possibilities for the smallest prime. Each time the calculation raises an exponent, that branch covers **every** larger exponent. An unresolved branch makes the check fail. All numerical proofs use Lean's kernel. [Support bound](FivePrimes.lean) · [Prime bounds](FiveWindows.lean) · [Exponent bounds and proof of the checker](FiveCertificate.lean) · [Coverage of the 89 intervals](FiveRanges.lean)
 
 ## Last-prime identity
 
@@ -30,4 +32,12 @@ This bounds the possible prime before computing the exponent. [Lean proof](Termi
 
 ## Reproduction
 
-From a checkout of [Formal Conjectures at the pinned revision](https://github.com/google-deepmind/formal-conjectures/tree/9097e2f90e66d2f6244209cb1c07f7120d17ec53), with its Lean 4.33.1 toolchain and Mathlib cache, run `lake env lean /path/to/Prize/Erdos470/OddExcess.lean` and `lake env lean /path/to/Prize/Erdos470/Terminal.lean`. Both files check their axiom lists. Run `python3 Prize/Erdos470/search_five.py` from this repository for the enumeration.
+From a checkout of [Formal Conjectures at the pinned revision](https://github.com/google-deepmind/formal-conjectures/tree/9097e2f90e66d2f6244209cb1c07f7120d17ec53), with its Lean 4.33.1 toolchain and Mathlib cache, run the following commands. The last command builds the interval certificates and checks the final theorem's transitive axiom list. The output directory holds the compiled modules.
+
+```sh
+lake env lean /path/to/Prize/Erdos470/OddExcess.lean
+lake env lean /path/to/Prize/Erdos470/Terminal.lean
+lake env python3 /path/to/Prize/Erdos470/check_five.py /tmp/erdos470-olean
+```
+
+Run `python3 Prize/Erdos470/search_five.py` from this repository to reproduce the independent Python enumeration.

@@ -13,7 +13,7 @@ permissions:
 jobs:
   proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 280
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -39,3 +39,6 @@ jobs:
           lake env lean ../Prize/Erdos470/Terminal.lean
       - name: Reproduce the five-prime exclusion
         run: python3 Prize/Erdos470/search_five.py
+      - name: Kernel-check every prime interval and the unrestricted support bound
+        working-directory: registry
+        run: lake env python3 ../Prize/Erdos470/check_five.py "$RUNNER_TEMP/five-prime-proof"
