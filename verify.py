@@ -1,0 +1,89 @@
+"""Check the adapters with the toolchain and dependencies of a pinned upstream checkout."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parent
+REGISTRY = '9097e2f90e66d2f6244209cb1c07f7120d17ec53'
+SUNFLOWER = '92b516ef8e2abf66c3db7aa31438d3010bc7956f'
+LEMNISCATE = 'f40d41fa0a73b47d19f36574ed06c0fab387b5f1'
+AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+
+CHECKS = {
+    'registry': (REGISTRY, '.', ['FormalConjectures.ErdosProblems.«20»', 'FormalConjectures.ErdosProblems.«114»'],
+                 ['Prize.Erdos20.Statement', 'Prize.Erdos20.Threshold', 'Prize.Erdos114.Statement', 'RegistryCheck'],
+                 ['SunflowerThreshold.fromUniform', 'PrizeFormalizations.Erdos114.fromLevelSet']),
+    '20': (SUNFLOWER, 'lean', ['OAI.Combinatorics.Sunflower.FixedBase'],
+           ['Prize.Erdos20.Statement', 'Prize.Erdos20.Threshold', 'Prize.Erdos20.Proof'],
+           ['PrizeFormalizations.Erdos20.solution']),
+    '114': (LEMNISCATE, 'lean', ['EHP.MainTheorem'],
+            ['Prize.Erdos114.Statement', 'Prize.Erdos114.Proof'],
+            ['PrizeFormalizations.Erdos114.solution']),
+}
+
+
+def check_modules(lean, env, modules, declarations):
+    """Compile local sources in order, then audit the axioms of the compiled constants."""
+    with tempfile.TemporaryDirectory() as output:
+        build = Path(output)
+        search_paths = [str(build), env.get('LEAN_PATH', '')]
+        env = dict(env, LEAN_PATH=os.pathsep.join(filter(None, search_paths)))
+        for name in modules:
+            path = Path(*name.split('.'))
+            target = (build / path).with_suffix('.olean')
+            target.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([lean, '-R', ROOT, '-o', target, (ROOT / path).with_suffix('.lean')],
+                           cwd=ROOT, env=env, check=True)
+        audit = build / 'CheckPrizeAxioms.lean'
+        audit.write_text('import ' + modules[-1] + '\n' + ''.join(
+            '#print axioms ' + name + '\n' for name in declarations), encoding='utf8')
+        result = subprocess.run([lean, audit], cwd=ROOT, env=env, capture_output=True,
+                                encoding='utf8', errors='replace')
+        print(result.stdout, end='')
+        if result.returncode:
+            raise SystemExit(result.stderr or result.returncode)
+        for name in declarations:
+            escaped = re.escape(name)
+            match = re.search(r"'" + escaped + r"' depends on axioms:\s*\[([^\]]*)\]", result.stdout)
+            if match:
+                axioms = {entry.strip() for entry in match[1].split(',') if entry.strip()}
+                if axioms <= AXIOMS:
+                    continue
+                raise SystemExit(f'{name} uses unexpected axioms {sorted(axioms - AXIOMS)}')
+            if f"'{name}' does not depend on any axioms" not in result.stdout:
+                raise SystemExit(f'Missing axiom report for {name}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('problem', choices=CHECKS)
+    parser.add_argument('checkout', type=Path, help='Root of the upstream Git checkout')
+    parser.add_argument('--lake', default='lake', help='Lake executable for the source toolchain')
+    args = parser.parse_args()
+    pin, subdir, targets, modules, declarations = CHECKS[args.problem]
+    checkout = args.checkout.resolve()
+    current = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=checkout, text=True).strip()
+    if current != pin:
+        raise SystemExit(f'Expected {pin} at {checkout}, found {current}')
+    project = checkout / subdir
+    subprocess.run([args.lake, 'build', *('+' + target + ':olean' for target in targets)],
+                   cwd=project, check=True)
+    # Lake may give relative search paths. Resolve them in its own project directory.
+    probe = ("import json,os,shutil; print(json.dumps([shutil.which('lean'),os.getenv('PATH'),"
+             "[os.path.abspath(p) for p in os.getenv('LEAN_PATH','').split(os.pathsep) if p]]))")
+    lean, path, imports = json.loads(subprocess.check_output(
+        [args.lake, 'env', sys.executable, '-c', probe], cwd=project, text=True))
+    if not lean:
+        raise SystemExit('Lake did not expose a Lean executable')
+    env = dict(os.environ, PATH=path, LEAN_PATH=os.pathsep.join(imports))
+    check_modules(lean, env, modules, declarations)
+
+
+if __name__ == '__main__':
+    main()
