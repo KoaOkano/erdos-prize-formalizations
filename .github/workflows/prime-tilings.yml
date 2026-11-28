@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     name: ${{ matrix.label }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 350
     strategy:
       fail-fast: false
@@ -47,29 +47,42 @@ jobs:
           path: |
             upstream/.lake/build
             upstream/.lake/packages/Erdos634/lean/.lake/build
-          key: tilings-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: tilings-7880520-ubuntu26-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            tilings-${{ github.sha }}-${{ github.run_id }}-
+            tilings-7880520-ubuntu26-${{ runner.arch }}-
+      - name: Provide swap for the largest certificate
+        if: matrix.check == '634'
+        run: |
+          swap_kib=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
+          if [ "$swap_kib" -lt 8388608 ]; then
+            extra_kib=$((8388608 - swap_kib))
+            swapfile=$(sudo mktemp /mnt/erdos634-swap.XXXXXX)
+            sudo chmod 600 "$swapfile"
+            sudo fallocate -l "${extra_kib}K" "$swapfile"
+            sudo mkswap "$swapfile"
+            sudo swapon "$swapfile"
+          fi
+          free -h
       - name: Build the prime theorem using the authors’ serial procedure
         if: matrix.check == '634'
         id: serial
         working-directory: upstream
         env:
-          LAKE_RSS_LIMIT_GB: '13.5'
+          LAKE_RSS_LIMIT_GB: '18'
           LEAN_NUM_THREADS: '1'
         run: |
           code=0
           timeout --signal=INT --kill-after=1m 290m python3 scripts/lakeserial.py . build +TriangleTiling.Laczkovich.PrimeMain:olean || code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
-      - name: Save verified modules at the runner time limit
-        if: failure() && steps.serial.outputs.exit_code == '124'
+      - name: Save completed modules after an interrupted build
+        if: failure() && steps.serial.outcome == 'failure'
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
         with:
           path: |
             upstream/.lake/build
             upstream/.lake/packages/Erdos634/lean/.lake/build
-          key: tilings-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: tilings-7880520-ubuntu26-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Check the translation and its axioms
         env:
           CHECK: ${{ matrix.check }}
